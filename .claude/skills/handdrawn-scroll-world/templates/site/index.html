@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dawn Line: a scroll-driven storybook ride</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="A hand-drawn storybook ride: a little fox carries a lantern of daylight to a dark lighthouse. Scroll-driven, built with Blender, three.js and KTX2 textures.">
+<style>
+@font-face{font-family:Hand;src:url(fonts/PatrickHand-Regular.ttf) format('truetype');font-display:swap}
+:root{--ink:#2c2521;--paper:#fbf3df;--paper2:#f1e2bc;--red:#c4483a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#f3c6b8;font-family:Hand,"Segoe Print",cursive;color:var(--ink)}
+#stage canvas{display:block;touch-action:none}
+#grain{position:fixed;inset:0;pointer-events:none;background:url(assets/grain.png);mix-blend-mode:multiply;opacity:.14}
+.chip{background:var(--paper);border:2px solid var(--ink);border-radius:13px 8px 15px 9px;box-shadow:2px 3px 0 rgba(44,37,33,.22)}
+/* the minimap: a round storybook map of the whole loop, top-left. The engine rides around it. */
+#map{position:fixed;left:12px;top:10px;width:184px;--r:92px;user-select:none}
+#map{transition:opacity .45s}#map.behind{opacity:.22}#map.behind:hover,#map.behind:focus-within{opacity:1}
+#map-img{display:block;width:184px;height:184px;filter:drop-shadow(2px 3px 0 rgba(44,37,33,.25));transition:filter 1s}
+#map-train{position:absolute;left:0;top:0;width:30px;transform-origin:0 0;pointer-events:none;filter:drop-shadow(1px 1px 0 rgba(44,37,33,.35))}
+#map-mid{position:absolute;left:92px;top:92px;width:46px;height:46px;margin:-23px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;pointer-events:none}
+#clock{font-size:15px;font-variant-numeric:tabular-nums}
+#day{font-size:11px;opacity:.75;margin-top:2px}
+#map button{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;border:0;background:transparent;cursor:pointer;padding:0}
+#map button:hover,#map button:focus-visible{outline:2px dashed var(--ink);outline-offset:1px}
+#map button span{position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);font:20px Hand,cursive;color:var(--ink);white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none;
+  text-shadow:-2px 0 var(--paper),2px 0 var(--paper),0 -2px var(--paper),0 2px var(--paper),-1.5px -1.5px var(--paper),1.5px 1.5px var(--paper),-1.5px 1.5px var(--paper),1.5px -1.5px var(--paper)}
+#map button:hover span,#map button:focus-visible span{opacity:1}
+#where{margin-top:2px}
+/* lettering: drawn straight on the page, no boxes (svg built by letter() in main.js) */
+.lettering svg{display:block;overflow:visible;margin:0 auto}
+#hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);transition:opacity .8s;pointer-events:none}
+#caption{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:94vw;pointer-events:none;opacity:0}
+#caption.title{bottom:auto;top:10vh}
+#loader{position:fixed;inset:0;display:grid;place-items:center;background:#f6e7cf;z-index:10;transition:opacity .9s}
+#loader .box{text-align:center}
+#loader h1{font-weight:400;margin:0 0 10px}
+#loader p{font-size:20px;margin:0 0 16px}
+#loader .bar{width:260px;height:14px;border:2px solid var(--ink);border-radius:8px 5px 9px 6px;overflow:hidden;margin:0 auto}
+#loader .bar i{display:block;height:100%;width:0;background:var(--red);transition:width .25s}
+#card{position:fixed;inset:0;display:none;place-items:center;background:rgba(44,37,33,.35);z-index:5}
+#card.open{display:grid}
+#card .chip{width:min(440px,90vw);padding:22px 26px 20px;position:relative;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+#card h2{font-weight:400;margin:0 0 -4px}#card h2 svg{margin:0}
+#card p{font-size:20px;line-height:1.35;margin:0 0 10px}
+#card a{color:var(--red)}
+#card button{position:absolute;right:12px;top:10px;border:2px solid var(--ink);background:var(--paper2);border-radius:50%;width:34px;height:34px;font:22px Hand,cursive;cursor:pointer;line-height:1}
+@keyframes pop{from{transform:scale(.85) rotate(-2deg);opacity:0}to{transform:none;opacity:1}}
+#dbg{position:fixed;right:12px;top:12px;font:12px/1.5 Consolas,monospace;padding:6px 9px;display:none;white-space:pre}
+#err{position:fixed;inset:0;display:none;place-items:center;background:#f6e7cf;font-size:22px;text-align:center;padding:20px;z-index:20}
+@media (max-width:640px){#map{left:8px;top:8px;width:136px;--r:68px}#map-img{width:136px;height:136px}#map-train{width:24px}#map-mid{left:68px;top:68px;width:34px;height:34px;margin:-17px}#clock{font-size:11px}#day{display:none}#map button{width:20px;height:20px;margin:-10px}#map button span{font-size:16px}}
+@media (prefers-reduced-motion:reduce){#card .chip{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body>
+<div id="stage"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wob" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence id="wob-t" type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="1"/><feDisplacementMap in="SourceGraphic" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+<div id="grain"></div>
+<nav id="map" aria-label="Map of the line: pick a stop to ride there"><img id="map-img" src="assets/minimap.png" alt=""><img id="map-train" src="assets/mm_train.png" alt=""><div id="map-mid"><span id="clock">05:30</span><span id="day">Day 1</span></div><div id="where" class="lettering" aria-live="polite"></div></nav>
+<div id="caption" class="lettering" aria-live="polite"></div>
+<div id="hint" class="lettering" aria-label="scroll, swipe or press the right arrow to ride"></div>
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="card-title"><div class="chip"><button id="card-x" aria-label="Close">&times;</button><h2 id="card-title"></h2><div id="card-body"></div></div></div>
+<div id="dbg" class="chip"></div>
+<div id="loader"><div class="box"><h1 class="lettering" id="load-title" aria-label="Dawn Line"></h1><p id="load-msg">warming up the morning train&hellip;</p><div class="bar"><i id="load-bar"></i></div></div></div>
+<div id="err"><div>This ride needs WebGL.<br>Try a recent Chrome, Edge, Firefox or Safari.</div></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

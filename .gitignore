@@ -1,0 +1,15 @@
+# build output (regenerate with pipeline/build_all.ps1)
+pipeline/out/
+*.blend
+*.blend1
+__pycache__/
+*.pyc
+
+# scratch
+.shots/
+.playwright-mcp/
+*.log
+*.err
+
+# local Claude settings
+.claude/settings.local.json
