@@ -1,72 +1,43 @@
-# Dawn Line: a hand-drawn scroll world
+# Dawn Line
 
-A little steam train rides through one full day as you scroll: dawn village, sunflower fields,
-pine forest, river valley, night lake, then a tunnel back to dawn. It loops forever.
-It uses the same techniques as Andrew Woan's "Mr. Panda's Psychologically Safe Portfolio"
-(Blender layout, unlit cut-out drawings, KTX2 atlases, a camera path drawn in Blender, scroll-driven
-progress, leapfrogging world copies), rebuilt from scratch with its own art, story and timeline.
+**A hand-drawn storybook world you ride by scrolling.**
 
-## Open it
+**Live:** https://dawnline-rein.vercel.app
 
-**Double-click `start-demo.bat`.** It starts a tiny local server and opens http://localhost:8000 in your browser.
-Close the black window to stop it.
+![Dawn Line: the train leaves the tunnel at dawn](docs/dawn.jpg)
 
-Double-clicking `site/index.html` does NOT work: browsers block a page opened as a local file from loading its
-3D models and textures, so it gets stuck on the loading screen. Any local server works; the manual way is:
+## About
 
-```
-cd site
-python -m http.server 8000
-```
+A little steam train, No. 7, rides through one whole day as you scroll. Pip the fox waits at the station with an
+empty lantern, catches the sunlight in the sunflower fields, races a deer through the pine forest, crosses the
+river at golden hour, and at night gives all the stored light to a dark lighthouse so a lost boat can find its
+way home. Then the train enters the tunnel and comes out at dawn on the next day. The ride never ends; a day
+counter keeps track.
 
-Scroll, swipe or use the arrow keys. Press **D** for a debug readout. Click the signs for a fun fact. The round map
-top-left shows where the train is; click its little sign posts to ride there. No internet needed: three.js is in `site/vendor`.
+Everything you see is a drawing: ink outlines, flat watercolour glazes, wobbly hand-drawn lines that gently
+"boil". The drawings are flat cut-outs standing in a 3D scene, so the world has real depth and parallax while
+still looking like a picture book. Signs along the track carry greetings, little notes and fun facts.
 
-## Edit the content
+| | |
+|---|---|
+| ![Pip waits at the station](docs/station.jpg) | ![The sunflower fields](docs/fields.jpg) |
+| ![A deer races the train through the pine forest](docs/forest.jpg) | ![The bridge over the river at golden hour](docs/river.jpg) |
 
-- Text on the cards: `CARDS` in `site/main.js`
-- Text painted on the signs: the `piece('sign_...` lines in `pipeline/draw_assets.py` (then rebuild)
-- Story timing (sky, clock, cargo, deer and fish windows, camera tilt): the TIMELINE block at the top of `site/main.js`
-- Where things stand in the world: `pipeline/spec.py` (then rebuild)
+![Night at Lantern Lake: the lighthouse is lit](docs/lighthouse.jpg)
 
-## Rebuild the assets
+## Tech
 
-```
-powershell -ExecutionPolicy Bypass -File pipeline\build_all.ps1
-```
-
-It runs three steps, one at a time, at below-normal priority with at most 2 threads (about 10 minutes, under 1 GB RAM):
-
-1. `draw_assets.py`: draws every piece (ink + watercolour, two versions each for line boil), packs atlases, writes `manifest.json`
-2. `blender_build.py` (Blender 4.5 headless): builds cut-out quads, sets pivots, places everything from `spec.py`,
-   draws the camera path as a Bezier curve, exports `world.glb`, `actors.glb`, `camera_path.json`, saves `pipeline/out/world.blend`
-3. `compress.py` (basisu): PNG atlases to KTX2
-
-Add `-Render` to also get Blender preview renders in `pipeline/out`. Nothing is written to C:. Temp files go to G:\CDriveOffload\tmp and Blender runs in portable mode.
-
-## Put it online
-
-The site is fully static: `site/` is plain HTML, JavaScript, models and textures, with no server code.
-Any static host works. Serve the `site` folder as the web root:
-
-- **GitHub Pages:** Settings > Pages > deploy from a branch, or a small Actions workflow that publishes `site/`.
-- **Vercel / Netlify / Cloudflare Pages:** import the repo, no build command, output directory `site`.
-
-`pipeline/out/` is not in git: run the build to regenerate it.
-
-## Use your own drawings
-
-Draw each piece in Krita as a transparent PNG (same proportions as its size in `draw_assets.py`), ideally twice
-with small differences. Change that piece's draw function to paste your PNG instead, and rebuild. Or open
-`pipeline/out/world.blend` in Blender, move things around by hand, and export again.
-
-## Files
-
-```
-site/                 the website (index.html, main.js, assets/, vendor/three, fonts/)
-pipeline/             the asset pipeline (art -> Blender -> KTX2)
-pipeline/out/         atlases (PNG), manifest.json, world.blend (build output, not in git)
-```
-
-Tools: Blender 4.5.17 LTS (portable, G:\CDriveOffload\tools), basisu 1.16.3, three.js 0.182, Python 3.12 + Pillow + numpy,
-Patrick Hand font (SIL OFL, see site/fonts/OFL.txt).
+- **three.js** (WebGL): renders the scene. Every drawing is an unlit, alpha-cut-out quad. A camera path drawn
+  in Blender is followed by scroll progress. Three copies of the world leapfrog each other, so the loop is endless.
+- **Custom shaders**: wind sway for plants, a tunnel shader that darkens anything passing under the arches, and
+  a day-and-night tint over the whole world.
+- **Procedural art in Python** (Pillow + NumPy): a small brush engine paints every piece in layers: ink lines
+  with pressure and wobble, flat glazes with wet edges, marks placed where an artist would put them. Each piece
+  is painted twice with slightly different lines for the hand-drawn "boil".
+- **Blender** (headless, Python API): lays out the world, builds the cut-out meshes, draws the camera path, and
+  exports glTF (`.glb`).
+- **KTX2 / Basis Universal**: GPU-compressed texture atlases, so the whole world loads in about 9 MB.
+- **SVG lettering**: captions and headings are drawn as SVG (doodled double-outline letters and handwriting),
+  with a turbulence filter for the wobble.
+- **Plain HTML, CSS and JavaScript**: no framework and no build step; the site is fully static and hosted on Vercel.
+- **Font**: Patrick Hand (SIL Open Font License).

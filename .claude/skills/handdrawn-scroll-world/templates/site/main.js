@@ -619,14 +619,14 @@ renderer.setAnimationLoop(() => {
   { let over = false; const mr = mapEl.getBoundingClientRect();
     for (const sg of allSigns) {
       if (over) break; signBox.setFromObject(sg); if (signBox.isEmpty()) continue;
-      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, front = false;
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, front = true;
       for (let c = 0; c < 8; c++) {
         v1.set(c & 1 ? signBox.max.x : signBox.min.x, c & 2 ? signBox.max.y : signBox.min.y, c & 4 ? signBox.max.z : signBox.min.z).project(camera);
-        if (v1.z < 1) front = true;
+        if (v1.z > 1 || v1.z < -1) front = false;           // a corner behind the camera or past the far plane: skip this sign
         const sx = (v1.x + 1) / 2 * innerWidth, sy = (1 - v1.y) / 2 * innerHeight;
         x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
       }
-      over = front && x1 > mr.left && x0 < mr.right && y1 > mr.top && y0 < mr.bottom - 30;     // the posts may pass under it
+      over = front && x1 > mr.left + 16 && x0 < mr.right - 16 && y1 > mr.top + 16 && y0 < mr.bottom - 30;     // a real overlap, not a graze; the posts may pass under it
     }
     mapEl.classList.toggle('behind', over); }
 
