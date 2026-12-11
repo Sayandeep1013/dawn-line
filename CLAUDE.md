@@ -9,6 +9,14 @@ The signs along the track carry greetings, small notes and fun facts, and open a
 It started as a test build of the "Mr. Panda" technique (Andrew Woan's MIT portfolio) on 2026-12-11 and was
 promoted to a real project.
 
+## Live / repo
+
+- Live at https://dawnline-rein.vercel.app (Vercel project `dawnline`, root directory `site`, no build step).
+- Repo: github.com/Sayandeep1013/dawn-line. It is PRIVATE; the user will make it public themselves.
+- Every push to `main` redeploys.
+- Commits carry NO co-author line (the user's rule).
+- The README is only "about + tech" with screenshots in `docs/`; keep it that way.
+
 ## Run / build
 
 - **Run:** double-click `start-demo.bat`. It serves `site/` at http://localhost:8000. `index.html` alone does not work: `file://` blocks the 3D assets.
