@@ -338,6 +338,49 @@ def d_stars(p):
 # =========================================================================================
 # VILLAGE
 # =========================================================================================
+def jamb_cut(x0, x1, grow=0.0):
+    """The outer side of a tunnel mouth: the pillar the train passes before it goes in (or after it comes out), the
+    first two arch stones above it and the strip of stone face beyond them, up to the top. That side of the portal is
+    the far side, so it stands BEHIND the track (pieces tunnel_jamb_l/_r) while the rest of the hill stays in front:
+    the train drives in between them.
+    The cut runs up the pillar's inner edge, round the arch, out along the joint between stones 2 and 3 (just below its
+    ink line, which stays on the front piece) and then straight up through the plain stone face. So the whole outer
+    edge moves as one block with parallax and no cut edge ever shows against the sky.
+    grow > 0 pushes the back piece that far under the front piece (none at the arch's inner edge, where it would
+    poke into the opening), so parallax never opens a gap. The chimney (2.5 high) stays under the cut outside the mouth."""
+    cx = (x0 + x1) / 2; rw = (x1 - x0) / 2; o = -1 if cx < 6 else 1; r0 = rw - .04; ro = rw + .42
+    phi = 2 * math.pi / 11; d = .035 - grow; ns, nc = math.sin(phi), math.cos(phi)
+    a1 = phi - (math.asin(min(.9, d / r0)) if d > 0 else 0)
+    uv = [(r0, -1.0), (r0, 2.0)] + [(r0 * math.cos(a), 2 + r0 * math.sin(a)) for a in np.linspace(0, a1, 8)]
+    t = rw + .12; uv.append((t * nc + d * ns, 2 + t * ns - d * nc))                       # on the joint, inside the ring
+    uw = ro * nc + .035 * ns - grow                                                        # the straight cut up the face
+    t = (uw - d * ns) / nc; uv += [(uw, 2 + t * ns - d * nc), (uw, 6.0), (6.0, 6.0), (6.0, -1.0)]
+    return [(cx + o * u, y) for u, y in uv]
+
+
+def d_hill_front(p):
+    d_hill_tunnel(p)
+    for x0, x1 in PORTALS:
+        cut = jamb_cut(x0, x1); p.cut(cut)
+        x, y = cut[-4]                       # the straight cut up the face is inked: a joint between two facing blocks
+        p.line([(x, y + .02), (x + (.004 if x < 6 else -.004), 3.585)], w=.026, smooth=False)
+
+
+_HILL = {}
+JAMB = ((0.0, 1.5), (10.5, 12.0))           # the slices of the hill pad the two jamb pieces hold (x * ppu stays whole)
+
+
+def d_jamb(k):
+    """the hill painted once more with the hill's own seed, so the jamb is the very same paint as the front piece"""
+    def fn(p):
+        if p.var not in _HILL:                                       # one canvas at a time (it is ~90 MB)
+            _HILL.clear(); q = Pad(12, 5.2, p.ppu, zlib.crc32(b'hill_tunnel'), p.var, warp=0.0); d_hill_tunnel(q); _HILL[p.var] = q
+        q = _HILL[p.var]; c0 = int(round(JAMB[k][0] * q.S)); r0 = q.H - p.H
+        m = q.cutmask(jamb_cut(*PORTALS[k], grow=.3))
+        p.c[:] = q.c[r0:, c0:c0 + p.W] * m[r0:, c0:c0 + p.W, None]
+    return fn
+
+
 def d_hill_tunnel(p):
     pts = [(0, 0), (.15, 1.6), (1.1, 3.2), (2.8, 4.2), (6, 4.7), (9.2, 4.2), (10.9, 3.2), (11.85, 1.6), (12, 0)]
     p.shape(pts, '#86b468', smooth=True, w=.06, fk=.8)
@@ -1191,7 +1234,7 @@ def s_shadow(p):
 PIECES = []
 BACKDROP = {'hills_back', 'mountains', 'forest_back', 'shore', 'stars', 'field_rows', 'river', 'lake'}   # far away: less detail
 NOWARP = {'wheel_big', 'wheel_small', 'rod', 'river', 'lake', 'stars', 'tunnel_dark', 'bridge', 'moon', 'sun',    # must stay true
-          'hill_tunnel', 'engine', 'wagon', 'conductor', 'arm', 'pip', 'pip_tail', 'pip_lantern', 'deer_body', 'deer_leg', 'deer_leg_far',
+          'hill_tunnel', 'tunnel_jamb_l', 'tunnel_jamb_r', 'engine', 'wagon', 'conductor', 'arm', 'pip', 'pip_tail', 'pip_lantern', 'deer_body', 'deer_leg', 'deer_leg_far',
           'windmill_tower', 'windmill_blades', 'lighthouse', 'lamppost', 'dock', 'sailboat'} | {'cargo_' + k for k in ('crates', 'sunflowers', 'logs', 'fish', 'lanterns')}
 # houses keep their hand lean: their window-glow positions are warped the same way when the manifest is written (warped_windows)
 HIRES = 1.4                                                                    # foreground pieces are stored 1.4x sharper
@@ -1229,7 +1272,9 @@ piece('sun', 'sky', 2.4, 2.4, 70, d_sun, (.5, .5))
 piece('moon', 'sky', 2.0, 2.0, 70, d_moon, (.5, .5))
 piece('stars', 'sky', 14, 6, 36, d_stars, (.5, .5))
 
-piece('hill_tunnel', 'village', 12, 5.2, 70, d_hill_tunnel)
+piece('hill_tunnel', 'village', 12, 5.2, 70, d_hill_front)
+piece('tunnel_jamb_l', 'village', 1.5, 4.2, 70, d_jamb(0))         # 1.0 off the top of the hill pad: rows stay whole
+piece('tunnel_jamb_r', 'village', 1.5, 4.2, 70, d_jamb(1))
 piece('tunnel_dark', 'village', 12, 3.7, 40, d_tunnel_dark)
 piece('house_a', 'village', 3.0, 3.35, 100, d_house_a)
 piece('house_b', 'village', 2.75, 3.55, 100, d_house_b)

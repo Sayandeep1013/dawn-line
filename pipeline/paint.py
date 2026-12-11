@@ -132,6 +132,7 @@ class Pad:
 
     def __init__(s, w, h, ppu, seed, var, warp=1.0, detail=1.0):
         s.w, s.h, s.ppu, s.S = w, h, ppu, ppu * SS
+        s.seed, s.var = seed, var
         s.W = max(8, int(round(w * ppu))) * SS; s.H = max(8, int(round(h * ppu))) * SS
         s.c = np.zeros((s.H, s.W, 4), np.float32)              # premultiplied RGBA
         s.r = random.Random(seed)                                # structure: same in both versions
@@ -627,6 +628,16 @@ class Pad:
     def erase(s, pts, smooth=False):
         p = s.path(pts, smooth); bb = s.bbox(p, 2); m = fblur(s.mask(p, bb), 0.5 * SS)
         x0, y0, x1, y1 = bb; s.c[y0:y1, x0:x1] *= (1 - m)[..., None]
+
+    def cut(s, pts, keep=False):
+        """an exact (no wobble) scissor cut along a polygon: drop what is inside it, or keep only that (keep=True).
+        For splitting one painting into layers whose edges must meet exactly."""
+        m = s.cutmask(pts); s.c *= (m if keep else 1 - m)[..., None]
+
+    def cutmask(s, pts):
+        """the soft-edged mask of an exact polygon over the whole pad (drawn with a margin, so the pad border stays crisp)"""
+        g = 4 * SS; m = s.mask([(x + g, y + g) for x, y in (s.P(*q) for q in pts)], (0, 0, s.W + 2 * g, s.H + 2 * g))
+        return fblur(m, 0.5 * SS)[g:-g, g:-g]
 
     # ---- composite helpers ----------------------------------------------------------------------
     def foliage(s, cx, cy, rx, ry, cols, n=7, w=.05, leaf=True, sp=.11, inner=True):

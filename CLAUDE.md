@@ -115,9 +115,14 @@ The ground tile is painted the same way: calm wash, flat patches, tufts only in 
 ## Tunnel design (the loop seam; the user flagged it as incoherent)
 
 - **The pieces:**
-  - The hill (`hill_tunnel`) stands in front of the track at z +.3, with two arch mouths (PORTALS).
-  - `tunnel_dark` stands behind the track at z -.26. It shows the tunnel barrel receding: stone rings that step inward and darken to black.
-  - Each dark panel is arch-shaped, .45 bigger than its opening and smaller than the stone face in front. So with camera parallax its edge never shows, either through the opening or around the hill. (Before: a 12-wide rectangle whose corners stuck out past the hill, and which slid against the arches.)
+  - The hill (`hill_tunnel`) stands in front of the track at z +.17 (just past Pip's lantern at .13), with two arch mouths (PORTALS).
+  - The train drives in BETWEEN the layers of a mouth (the user, 2026-12-11: "one pillar in front of the train, one behind"):
+    each mouth's outer pillar is the far side of the portal. It is cut out of the hill painting (`jamb_cut` in draw_assets.py) into
+    `tunnel_jamb_l` / `tunnel_jamb_r`, which stand behind the far rail at z -.24. The inner pillar, the arch and the hill stay in front.
+    - The cut runs up the pillar's inner edge, round the arch and out along the joint between arch stones 2 and 3, above the chimney (2.5).
+    - Both are painted from the same canvas (same seed, `Pad.cut`), so the paint matches; the jamb reaches .09 under the front piece, so parallax never opens a gap.
+  - `tunnel_dark` stands behind the track at z -.3. It shows the tunnel barrel receding: stone rings that step inward and darken to black.
+  - Each dark panel is arch-shaped, .45 bigger than its opening and smaller than the stone face (front piece and jamb). So with camera parallax its edge never shows, either through the opening or around the hill. (Before: a 12-wide rectangle whose corners stuck out past the hill, and which slid against the arches.)
   - The layers are kept close in z so parallax between them stays small.
 - **The darkening:** whatever passes under a mouth fades to near black inside (`tunnelShade` in main.js). This covers the train, Pip, the rails and the ground.
   - The hill centre is at every multiple of L.

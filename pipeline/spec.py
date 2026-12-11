@@ -30,7 +30,7 @@ CAM = [(3 + 12 * i, y, z) for i, (y, z) in enumerate([
 SIGNS = ['sign_hello', 'sign_p1', 'sign_p2', 'sign_p3', 'sign_skills', 'sign_journey', 'sign_contact']
 STATION_X, STATION_Z = 19.0, -1.7
 LIGHTHOUSE = (106.5, -12.8)          # on a rocky islet in the lake; its lamp is 6.5 units up
-SHADOWLESS = {'bridge', 'bridge_deck', 'bridge_beam', 'tunnel_dark', 'hill_tunnel', 'hills_back', 'mountains', 'shore', 'forest_back', 'field_rows', 'lighthouse', 'tuft', 'tuft_fern', 'dock'}
+SHADOWLESS = {'bridge', 'bridge_deck', 'bridge_beam', 'tunnel_dark', 'hill_tunnel', 'tunnel_jamb_l', 'tunnel_jamb_r', 'hills_back', 'mountains', 'shore', 'forest_back', 'field_rows', 'lighthouse', 'tuft', 'tuft_fern', 'dock'}
 
 
 def world(man):
@@ -58,8 +58,13 @@ def world(man):
     for i, x in enumerate((12, 33, 54, 75)): put('hills_back', x, 0, -15 - i * .05, flip=i % 2 == 1)   # ends taper and overlap by 5
     put('mountains', 86, 0, -17.5)
     put('shore', 109, 0, -16.0)
-    put('tunnel_dark', 0, 0, -0.26)                     # close behind the track and much wider than the arches: no sliding apart
-    put('hill_tunnel', 0, 0, 0.3, name='hill_tunnel')
+    # The train drives in BETWEEN the layers of each mouth: the hill and the inner pillar stand in front of the track,
+    # the outer pillar (the jamb, the far side of the portal) stands behind it, just past the far rail (z -.2).
+    # In front: past Pip's lantern (z .13). The layers stay close in z so parallax between them stays small.
+    put('tunnel_dark', 0, 0, -0.3)                      # the barrel seen through the arches, behind everything else
+    put('tunnel_jamb_l', -5.25, 0, -0.24, name='tunnel_jamb_l')     # hill pad x 0..1.5 (the hill pad starts at -6)
+    put('tunnel_jamb_r', 5.25, 0, -0.24, name='tunnel_jamb_r')      # hill pad x 10.5..12
+    put('hill_tunnel', 0, 0, 0.17, name='hill_tunnel')
 
     # --- 0.00-0.20  Dawn Village: the bakery is already lit, Pip waits on the platform (Hello)
     put('house_c', 6.4, 0, -7.4); glows('house_c', 6.4, -7.4)
